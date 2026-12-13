@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    body {
+        @apply bg-canvas text-ink;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@layer components {
+    .card {
+        @apply rounded-2xl border border-line bg-white shadow-card;
+    }
+
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .btn-primary {
+        @apply btn bg-brand text-white hover:bg-brand-700;
+    }
+
+    .btn-secondary {
+        @apply btn border border-line bg-white text-ink hover:bg-canvas;
+    }
+
+    .btn-danger {
+        @apply btn bg-expense text-white hover:bg-red-800;
+    }
+
+    .btn-ghost {
+        @apply btn px-2.5 text-ink-muted hover:bg-canvas hover:text-ink;
+    }
+
+    .input {
+        @apply block w-full rounded-lg border-line bg-white text-sm text-ink placeholder:text-ink-muted/60 focus:border-brand focus:ring-brand;
+    }
+
+    .label {
+        @apply mb-1.5 block text-sm font-medium text-ink;
+    }
+
+    .num {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .link {
+        @apply font-medium text-brand underline-offset-4 hover:underline;
+    }
+}

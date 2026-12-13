@@ -1,0 +1,36 @@
+<?php
+
+use App\Http\Controllers\AnalyticsController;
+use App\Http\Controllers\BudgetController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SavingsGoalController;
+use App\Http\Controllers\SavingsGoalEntryController;
+use App\Http\Controllers\TransactionController;
+use Illuminate\Support\Facades\Route;
+
+Route::redirect('/', '/dashboard');
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    Route::get('/transactions/export', [TransactionController::class, 'export'])->name('transactions.export');
+    Route::resource('transactions', TransactionController::class)->except('show');
+
+    Route::resource('categories', CategoryController::class)->except('show');
+    Route::resource('budgets', BudgetController::class)->except('show');
+
+    Route::resource('savings-goals', SavingsGoalController::class)->parameters(['savings-goals' => 'savingsGoal']);
+    Route::post('/savings-goals/{savingsGoal}/entries', [SavingsGoalEntryController::class, 'store'])->name('savings-goals.entries.store');
+
+    Route::get('/analytics', AnalyticsController::class)->name('analytics.index');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+require __DIR__.'/auth.php';
