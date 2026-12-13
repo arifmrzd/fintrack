@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\SavingsGoal;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\FinanceService;
 use App\Services\SavingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -64,6 +65,46 @@ class ProfileTest extends TestCase
             ->assertRedirect('/profile');
 
         $this->assertNotNull($user->refresh()->email_verified_at);
+    }
+
+    public function test_starting_balance_is_added_to_the_balance_but_not_to_income(): void
+    {
+        $this->travelTo('2026-12-13');
+        $user = User::factory()->create();
+        $salary = Category::factory()->income()->for($user)->create();
+        Transaction::factory()->forCategory($salary)->create(['amount' => 1000000, 'transaction_date' => '2026-12-01']);
+
+        $this->actingAs($user)->get('/dashboard')->assertDontSee('Set starting balance');
+
+        $this->patch('/profile/balance', ['opening_balance' => '2500000.50'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->assertSame('2500000.50', $user->fresh()->opening_balance);
+        $finance = app(FinanceService::class);
+        $this->assertSame(3500000.5, $finance->balanceAsOf($user->fresh()));
+        $this->assertSame(1000000.0, $finance->totals($user, now()->startOfMonth(), now()->endOfMonth())['income']);
+
+        // The starting balance can be moved into a savings goal.
+        $goal = SavingsGoal::factory()->for($user)->create(['target_amount' => 9000000]);
+        $this->post(route('savings-goals.entries.store', $goal), ['type' => 'deposit', 'amount' => 3500000.5, 'transaction_date' => '2026-12-13'])
+            ->assertSessionHasNoErrors();
+
+        $this->get('/dashboard')->assertSee('Includes your starting balance of Rp2.500.000,50');
+    }
+
+    public function test_starting_balance_is_validated(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->patch('/profile/balance', ['opening_balance' => '-5'])->assertSessionHasErrorsIn('balance', 'opening_balance');
+        $this->patch('/profile/balance', ['opening_balance' => 'abc'])->assertSessionHasErrorsIn('balance', 'opening_balance');
+        $this->assertSame('0.00', $user->fresh()->opening_balance);
+    }
+
+    public function test_new_user_is_asked_for_a_starting_balance(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/dashboard')->assertSee('Set starting balance');
     }
 
     public function test_user_can_delete_their_account(): void

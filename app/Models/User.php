@@ -11,18 +11,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'opening_balance'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    protected $attributes = ['opening_balance' => 0];
+
     protected static function booted(): void
     {
-        // transactions.category_id is RESTRICT, so the user's transactions (trashed too)
-        // must be gone before the cascade reaches their categories.
-        static::deleting(fn (User $user) => $user->transactions()->withTrashed()->forceDelete());
+        // transactions.category_id and recurring_transactions.category_id are RESTRICT, so both
+        // must be gone (trashed transactions too) before the cascade reaches the categories.
+        static::deleting(function (User $user) {
+            $user->transactions()->withTrashed()->forceDelete();
+            $user->recurringTransactions()->delete();
+        });
     }
 
     /**
@@ -35,12 +40,18 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'opening_balance' => 'decimal:2',
         ];
     }
 
     public function categories(): HasMany
     {
         return $this->hasMany(Category::class);
+    }
+
+    public function recurringTransactions(): HasMany
+    {
+        return $this->hasMany(RecurringTransaction::class);
     }
 
     public function transactions(): HasMany

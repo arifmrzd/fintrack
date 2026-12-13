@@ -2,6 +2,7 @@
     $links = [
         ['route' => 'dashboard', 'match' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'layout-dashboard'],
         ['route' => 'transactions.index', 'match' => 'transactions.*', 'label' => 'Transactions', 'icon' => 'arrow-left-right'],
+        ['route' => 'recurring.index', 'match' => 'recurring.*', 'label' => 'Recurring', 'icon' => 'repeat'],
         ['route' => 'categories.index', 'match' => 'categories.*', 'label' => 'Categories', 'icon' => 'tags'],
         ['route' => 'budgets.index', 'match' => 'budgets.*', 'label' => 'Budgets', 'icon' => 'wallet'],
         ['route' => 'savings-goals.index', 'match' => 'savings-goals.*', 'label' => 'Savings goals', 'icon' => 'piggy-bank'],
@@ -12,6 +13,7 @@
 <aside
     class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col border-r border-line bg-white transition-transform duration-200 lg:translate-x-0"
     :class="nav && '!translate-x-0'"
+    x-trap.inert.noscroll="nav"
     aria-label="Main navigation"
 >
     <div class="flex h-16 items-center justify-between px-5">

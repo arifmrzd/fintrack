@@ -124,6 +124,35 @@ class BudgetTest extends TestCase
         ])->assertSessionHasErrors(['category_id', 'amount']);
     }
 
+    public function test_budgets_can_be_copied_from_the_previous_month(): void
+    {
+        $transport = Category::factory()->expense()->for($this->user)->create(['name' => 'Transport']);
+        Budget::factory()->create(['category_id' => $this->food->id, 'period' => '2026-11-01', 'amount' => 1000000]);
+        Budget::factory()->create(['category_id' => $transport->id, 'period' => '2026-11-01', 'amount' => 400000]);
+        Budget::factory()->create(['category_id' => $transport->id, 'period' => '2026-12-01', 'amount' => 450000]); // already set
+        Budget::factory()->create(['period' => '2026-11-01']); // another user's budget
+
+        $this->actingAs($this->user)->get(route('budgets.index', ['month' => '2026-12']))->assertSee('Copy 1 budget from November');
+
+        $this->post(route('budgets.copy'), ['month' => '2026-12'])
+            ->assertRedirect(route('budgets.index', ['month' => '2026-12']))
+            ->assertSessionHas('success', 'Copied 1 budget from November 2026.');
+
+        $december = $this->user->budgets()->where('period', '2026-12-01')->pluck('amount', 'category_id');
+        $this->assertEquals([$this->food->id => '1000000.00', $transport->id => '450000.00'], $december->all());
+        $this->assertSame(0, Budget::where('period', '2026-12-01')->where('user_id', '!=', $this->user->id)->count(), 'Other users are untouched.');
+
+        // Running it again adds nothing.
+        $this->post(route('budgets.copy'), ['month' => '2026-12'])->assertSessionHas('success', 'Nothing to copy: every budget from November 2026 is already set.');
+        $this->assertSame(2, $this->user->budgets()->where('period', '2026-12-01')->count());
+        $this->get(route('budgets.index', ['month' => '2026-12']))->assertDontSee('Copy 1 budget');
+    }
+
+    public function test_copy_needs_a_valid_month(): void
+    {
+        $this->actingAs($this->user)->post(route('budgets.copy'), ['month' => '2026-13'])->assertSessionHasErrors('month');
+    }
+
     public function test_budget_page_shows_progress(): void
     {
         Budget::factory()->create(['category_id' => $this->food->id, 'period' => '2026-12-01', 'amount' => 1000000]);

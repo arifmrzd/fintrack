@@ -26,7 +26,7 @@ class Category extends Model
 
     public const COLORS = [
         '#059669', '#0d9488', '#0891b2', '#2563eb', '#4f46e5', '#7c3aed', '#c026d3', '#db2777',
-        '#e11d48', '#ea580c', '#d97706', '#ca8a04', '#65a30d', '#475569',
+        '#e11d48', '#ea580c', '#d97706', '#a16207', '#65a30d', '#475569',
     ];
 
     protected function casts(): array
@@ -44,6 +44,11 @@ class Category extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class);
+    }
+
+    public function recurringTransactions(): HasMany
+    {
+        return $this->hasMany(RecurringTransaction::class);
     }
 
     public function budgets(): HasMany

@@ -37,6 +37,19 @@ class RegistrationTest extends TestCase
         $this->assertSame(8, $user->categories()->where('type', 'expense')->count());
     }
 
+    public function test_registration_can_be_switched_off(): void
+    {
+        config(['fintrack.registration' => false]);
+
+        $this->get('/register')->assertNotFound();
+        $this->post('/register', [
+            'name' => 'Intruder', 'email' => 'intruder@example.com', 'password' => 'password', 'password_confirmation' => 'password',
+        ])->assertNotFound();
+        $this->get('/login')->assertOk()->assertDontSee('Create an account');
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
     public function test_registration_is_validated(): void
     {
         $this->post('/register', ['name' => '', 'email' => 'not-an-email', 'password' => 'short', 'password_confirmation' => 'other'])

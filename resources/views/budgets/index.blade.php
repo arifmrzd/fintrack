@@ -18,9 +18,20 @@
             </form>
             <a href="{{ route('budgets.index', ['month' => $next]) }}" class="btn-ghost px-2" aria-label="Next month"><x-lucide-chevron-right class="h-4 w-4" /></a>
         </div>
-        <a href="{{ route('budgets.create', ['month' => $month->format('Y-m')]) }}" class="btn-secondary ml-auto">
-            <x-lucide-plus class="h-4 w-4" /> Set budget
-        </a>
+        <div class="ml-auto flex flex-wrap gap-2">
+            @if ($copyable > 0 && $usages->isNotEmpty())
+                <form method="POST" action="{{ route('budgets.copy') }}">
+                @csrf
+                <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
+                <button type="submit" class="btn-secondary">
+                    <x-lucide-copy class="h-4 w-4" /> Copy {{ $copyable }} {{ str('budget')->plural($copyable) }} from {{ $month->copy()->subMonth()->format('F') }}
+                </button>
+            </form>
+            @endif
+            <a href="{{ route('budgets.create', ['month' => $month->format('Y-m')]) }}" class="btn-secondary">
+                <x-lucide-plus class="h-4 w-4" /> Set budget
+            </a>
+        </div>
     </div>
 
     @if ($usages->isEmpty())
@@ -28,7 +39,18 @@
             <x-empty-state icon="wallet" title="No budgets for {{ $month->format('F Y') }}">
                 Set a spending limit for a category, like Food or Transportation, and FinTrack tracks it against your expenses.
                 <x-slot:action>
-                    <a href="{{ route('budgets.create', ['month' => $month->format('Y-m')]) }}" class="btn-primary mt-4">Set a budget</a>
+                    <div class="mt-4 flex flex-wrap justify-center gap-2">
+                        @if ($copyable > 0)
+                            <form method="POST" action="{{ route('budgets.copy') }}">
+                @csrf
+                <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
+                <button type="submit" class="btn-primary">
+                    <x-lucide-copy class="h-4 w-4" /> Copy {{ $copyable }} {{ str('budget')->plural($copyable) }} from {{ $month->copy()->subMonth()->format('F') }}
+                </button>
+            </form>
+                        @endif
+                        <a href="{{ route('budgets.create', ['month' => $month->format('Y-m')]) }}" class="{{ $copyable > 0 ? 'btn-secondary' : 'btn-primary' }}">Set a budget</a>
+                    </div>
                 </x-slot:action>
             </x-empty-state>
         </div>
@@ -77,7 +99,8 @@
                         <span class="num text-sm font-medium text-ink-muted">{{ percent($usage->percentage) }}</span>
                     </div>
                     <x-progress-bar class="mt-2" :value="$usage->percentage" :tone="$usage->status->value" label="{{ $category->name }} budget used" />
-                    <p @class(['mt-2 text-sm', 'text-expense' => $usage->remaining < 0, 'text-ink-muted' => $usage->remaining >= 0])>
+                    <div class="mt-2 flex items-center justify-between gap-2">
+                    <p @class(['text-sm', 'text-expense' => $usage->remaining < 0, 'text-ink-muted' => $usage->remaining >= 0])>
                         @if ($usage->remaining >= 0)
                             {{ rupiah($usage->remaining) }} remaining
                         @else
@@ -85,12 +108,13 @@
                         @endif
                     </p>
 
-                    <div class="mt-4 flex justify-end gap-1 border-t border-line pt-3">
+                    <div class="-mr-2 flex shrink-0">
                         <a href="{{ route('budgets.edit', $usage->budget) }}" class="btn-ghost" aria-label="Edit {{ $category->name }} budget"><x-lucide-pencil class="h-4 w-4" /></a>
                         <button type="button" class="btn-ghost hover:text-expense" aria-label="Delete {{ $category->name }} budget"
                             x-on:click="$dispatch('confirm-delete', @js(['action' => route('budgets.destroy', $usage->budget), 'title' => 'Delete the '.$category->name.' budget?', 'message' => 'Your transactions stay as they are; only the limit for '.$month->format('F Y').' is removed.']))">
                             <x-lucide-trash-2 class="h-4 w-4" />
                         </button>
+                    </div>
                     </div>
                 </li>
             @endforeach

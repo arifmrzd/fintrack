@@ -4,7 +4,7 @@
 --}}
 <div
     x-data="{ open: false, action: '', title: '', message: '' }"
-    x-on:confirm-delete.window="action = $event.detail.action; title = $event.detail.title; message = $event.detail.message ?? ''; open = true; $nextTick(() => $refs.cancel.focus())"
+    x-on:confirm-delete.window="action = $event.detail.action; title = $event.detail.title; message = $event.detail.message ?? ''; open = true"
     x-on:keydown.escape.window="open = false"
     x-show="open"
     x-cloak
@@ -15,7 +15,7 @@
 >
     <div class="absolute inset-0 bg-ink/40" x-on:click="open = false" x-show="open" x-transition.opacity></div>
 
-    <div class="card relative w-full max-w-md p-6" x-show="open" x-transition>
+    <div class="card relative w-full max-w-md p-6" x-show="open" x-transition x-trap.noscroll.inert="open">
         <div class="flex gap-4">
             <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-expense-soft text-expense">
                 <x-lucide-trash-2 class="h-5 w-5" />
@@ -29,7 +29,7 @@
         <form method="POST" :action="action" class="mt-6 flex justify-end gap-3">
             @csrf
             @method('DELETE')
-            <button type="button" class="btn-secondary" x-ref="cancel" x-on:click="open = false">Cancel</button>
+            <button type="button" class="btn-secondary" x-on:click="open = false" autofocus>Cancel</button>
             <button type="submit" class="btn-danger">Delete</button>
         </form>
     </div>

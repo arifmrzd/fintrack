@@ -7,6 +7,7 @@ use App\Models\Budget;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class BudgetService
 {
@@ -35,6 +36,39 @@ class BudgetService
             ->map(fn (Budget $budget) => BudgetUsage::make($budget, (float) ($spent[$budget->category_id] ?? 0)))
             ->sortByDesc('percentage')
             ->values();
+    }
+
+    /**
+     * Last month's budgets whose category has no budget yet in $month.
+     *
+     * @return Collection<int, Budget>
+     */
+    public function copyable(User $user, CarbonInterface $month): Collection
+    {
+        $start = $month->copy()->startOfMonth();
+        $existing = $user->budgets()->where('period', $start->toDateString())->pluck('category_id');
+
+        return $user->budgets()
+            ->where('period', $start->copy()->subMonth()->toDateString())
+            ->whereNotIn('category_id', $existing)
+            ->get();
+    }
+
+    /** Copy last month's limits into $month for categories that have none yet. Returns how many were added. */
+    public function copyFromPreviousMonth(User $user, CarbonInterface $month): int
+    {
+        return DB::transaction(function () use ($user, $month) {
+            $user->newQuery()->whereKey($user->id)->lockForUpdate()->first(); // a double-click waits instead of colliding
+            $period = $month->copy()->startOfMonth()->toDateString();
+
+            return $this->copyable($user, $month)
+                ->each(fn (Budget $budget) => $user->budgets()->create([
+                    'category_id' => $budget->category_id,
+                    'period' => $period,
+                    'amount' => $budget->amount,
+                ]))
+                ->count();
+        });
     }
 
     /** @param  Collection<int, BudgetUsage>  $usages */

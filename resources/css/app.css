@@ -38,7 +38,7 @@
     }
 
     .input {
-        @apply block w-full rounded-lg border-line bg-white text-sm text-ink placeholder:text-ink-muted/60 focus:border-brand focus:ring-brand;
+        @apply block w-full rounded-lg border-line bg-white text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:ring-brand;
     }
 
     .label {

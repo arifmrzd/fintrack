@@ -37,6 +37,8 @@ class DashboardController extends Controller
             'budgetSummary' => $budgets->summary($budgetUsages),
             'goals' => $user->savingsGoals()->where('status', 'active')->orderBy('target_date')->limit(3)->get(),
             'presets' => DashboardFilterRequest::PRESETS,
+            'openingBalance' => (float) $user->opening_balance,
+            'firstRun' => (float) $user->opening_balance == 0 && ! $user->transactions()->exists(),
         ]);
     }
 }

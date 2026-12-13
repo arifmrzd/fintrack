@@ -39,6 +39,20 @@ class ProfileController extends Controller
     }
 
     /**
+     * Update the money the user had before they started tracking.
+     */
+    public function updateBalance(Request $request): RedirectResponse
+    {
+        $data = $request->validateWithBag('balance', [
+            'opening_balance' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999999.99'],
+        ]);
+
+        $request->user()->update($data);
+
+        return Redirect::route('profile.edit')->with('status', 'balance-updated');
+    }
+
+    /**
      * Delete the user's account.
      */
     public function destroy(Request $request): RedirectResponse

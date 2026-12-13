@@ -1,5 +1,5 @@
 import Alpine from 'alpinejs';
-import { renderCharts } from './charts';
+import focus from '@alpinejs/focus';
 import { displayDate, isoDate } from './dates';
 
 /**
@@ -63,7 +63,11 @@ Alpine.data('dateInput', (initial = '', min = null, max = null) => ({
     },
 }));
 
+Alpine.plugin(focus);
 window.Alpine = Alpine;
 Alpine.start();
 
-renderCharts();
+// Chart.js is large: load it only on pages that have a chart.
+if (document.querySelector('canvas[data-chart]')) {
+    import('./charts').then(({ renderCharts }) => renderCharts());
+}

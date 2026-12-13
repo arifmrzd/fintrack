@@ -15,27 +15,18 @@
                 ],
             ],
         ];
+        // Net per month: bars from zero, green above and red below, so a losing month is obvious.
         $cashFlowChart = [
-            'type' => 'line',
+            'type' => 'bar',
             'data' => [
                 'labels' => $monthly->pluck('label'),
                 'datasets' => [[
                     'label' => 'Net cash flow',
                     'data' => $monthly->pluck('net'),
-                    'borderColor' => '#0E4A3A',
-                    'backgroundColor' => 'rgba(14, 74, 58, 0.08)',
-                    'pointBackgroundColor' => $monthly->map(fn ($m) => $m['net'] < 0 ? '#E05A5A' : '#0E4A3A'),
-                    'fill' => true,
+                    'backgroundColor' => $monthly->map(fn ($m) => $m['net'] < 0 ? '#E05A5A' : '#059669'),
                 ]],
             ],
             'options' => ['plugins' => ['legend' => ['display' => false]]],
-        ];
-        $distributionChart = [
-            'type' => 'doughnut',
-            'data' => [
-                'labels' => $distribution->pluck('name'),
-                'datasets' => [['data' => $distribution->pluck('total'), 'backgroundColor' => $distribution->pluck('color')]],
-            ],
         ];
         $statusStyles = ['safe' => 'text-income', 'warning' => 'text-warn', 'exceeded' => 'text-expense'];
     @endphp
@@ -68,14 +59,29 @@
         <x-input-error :messages="$errors->all()" class="w-full" />
     </form>
 
+    @if ($firstRun)
+        <div class="mb-6 flex flex-col gap-3 rounded-2xl border border-brand-100 bg-brand-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <p class="font-semibold">Start with the money you already have</p>
+                <p class="mt-1 text-sm text-ink-muted">Enter your current balance once, then record new income and expenses as they happen.</p>
+            </div>
+            <a href="{{ route('profile.edit') }}#starting-balance" class="btn-primary shrink-0">Set starting balance</a>
+        </div>
+    @endif
+
     {{-- Summary --}}
     <div class="grid gap-4 xl:grid-cols-2">
         <section class="relative overflow-hidden rounded-2xl bg-brand p-6 text-white shadow-card sm:p-7" aria-labelledby="balance-title">
             <h2 id="balance-title" class="text-sm font-medium text-brand-100">Total balance</h2>
-            <p class="num mt-2 text-4xl font-bold tracking-tight sm:text-5xl">
+            <p class="mt-2 text-4xl font-bold tracking-tight sm:text-5xl">
                 <span class="mr-1 align-top text-xl font-semibold text-brand-100 sm:text-2xl">{{ $balance < 0 ? '−' : '' }}Rp</span>{{ number_format(abs($balance), 0, ',', '.') }}
             </p>
-            <p class="mt-2 text-sm text-brand-100">Money you can spend, as of {{ format_date($asOf) }}. Savings goals are kept separate.</p>
+            <p class="mt-2 text-sm text-brand-100">
+                Money you can spend, as of {{ format_date($asOf) }}. Savings goals are kept separate.
+                @if ($openingBalance > 0)
+                    Includes your starting balance of {{ rupiah($openingBalance) }}.
+                @endif
+            </p>
 
             <div class="mt-8">
                 <div class="flex h-2.5 overflow-hidden rounded-full bg-white/15" role="img"
@@ -148,26 +154,13 @@
             @if ($distribution->isEmpty())
                 <x-empty-state icon="chart-pie" title="No expenses in this period">Expenses you record will be grouped by category here.</x-empty-state>
             @else
-                <x-chart :config="$distributionChart" label="Doughnut chart of expenses by category" class="mx-auto h-44 max-w-[11rem]" />
-                <ul class="mt-5 space-y-2.5 text-sm">
-                    @foreach ($distribution->take(5) as $item)
-                        <li class="flex items-center gap-2.5">
-                            <span class="h-2.5 w-2.5 shrink-0 rounded-sm" style="background-color: {{ $item->color }}" aria-hidden="true"></span>
-                            <span class="min-w-0 flex-1 truncate">{{ $item->name }}</span>
-                            <span class="num text-ink-muted">{{ percent($item->share) }}</span>
-                            <span class="num shrink-0 text-right font-medium">{{ rupiah($item->total) }}</span>
-                        </li>
-                    @endforeach
-                    @if ($distribution->count() > 5)
-                        <li class="text-ink-muted">+ {{ $distribution->count() - 5 }} more on the <a href="{{ route('analytics.index') }}" class="link">Analytics</a> page</li>
-                    @endif
-                </ul>
+                <x-category-breakdown :items="$distribution" :limit="5" />
             @endif
         </x-card>
 
         <x-card class="xl:col-span-2" title="Monthly cash flow" subtitle="Income minus expenses each month. Below zero means you spent more than you earned.">
             @if ($hasHistory)
-                <x-chart :config="$cashFlowChart" label="Line chart of monthly net cash flow" class="h-64" />
+                <x-chart :config="$cashFlowChart" label="Bar chart of net cash flow per month" class="h-64" />
             @else
                 <x-empty-state icon="chart-line" title="No cash flow to show yet">Record income and expenses to see whether you end each month above zero.</x-empty-state>
             @endif
@@ -175,7 +168,7 @@
 
         <x-card title="Budgets" subtitle="{{ $budgetMonth->format('F Y') }}">
             <x-slot:action>
-                <a href="{{ route('budgets.index', ['month' => $budgetMonth->format('Y-m')]) }}" class="link text-sm">View all</a>
+                <a href="{{ route('budgets.index', ['month' => $budgetMonth->format('Y-m')]) }}" class="link -my-1.5 inline-block py-1.5 text-sm">View all</a>
             </x-slot:action>
             @if ($budgetUsages->isEmpty())
                 <x-empty-state icon="wallet" title="No budgets this month">
@@ -201,7 +194,7 @@
 
         <x-card class="xl:col-span-2" title="Recent transactions" subtitle="Latest in {{ $periodText }}" :padded="false">
             <x-slot:action>
-                <a href="{{ route('transactions.index') }}" class="link text-sm">View all</a>
+                <a href="{{ route('transactions.index') }}" class="link -my-1.5 inline-block py-1.5 text-sm">View all</a>
             </x-slot:action>
             @if ($recent->isEmpty())
                 <x-empty-state icon="arrow-left-right" title="No transactions in this period">
@@ -225,7 +218,7 @@
 
         <x-card title="Savings goals">
             <x-slot:action>
-                <a href="{{ route('savings-goals.index') }}" class="link text-sm">View all</a>
+                <a href="{{ route('savings-goals.index') }}" class="link -my-1.5 inline-block py-1.5 text-sm">View all</a>
             </x-slot:action>
             @if ($goals->isEmpty())
                 <x-empty-state icon="piggy-bank" title="No active goals">

@@ -22,32 +22,25 @@ if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 const moneyTooltip = {
     callbacks: {
         label(ctx) {
-            const value = ctx.parsed.y ?? ctx.parsed;
-            const name = ctx.chart.config.type === 'doughnut' ? ctx.label : ctx.dataset.label;
-            return ` ${name}: ${rupiah.format(value)}`;
+            return ` ${ctx.dataset.label}: ${rupiah.format(ctx.parsed.y)}`;
         },
     },
 };
 
+// Month labels stay horizontal; Chart.js skips some when space is tight.
+const xAxis = { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 12 } };
+const yAxis = { beginAtZero: true, border: { display: false }, ticks: { callback: (v) => `Rp${compact.format(v)}`, maxTicksLimit: 8 } };
+
 const presets = {
     bar: {
-        datasets: { bar: { borderRadius: 6, maxBarThickness: 28, categoryPercentage: 0.7 } },
-        scales: {
-            x: { grid: { display: false } },
-            y: { beginAtZero: true, border: { display: false }, ticks: { callback: (v) => `Rp${compact.format(v)}` } },
-        },
+        // 4px rounded ends, flat at the baseline; the gap between bars separates income from expenses.
+        datasets: { bar: { borderRadius: 4, maxBarThickness: 28, categoryPercentage: 0.7, barPercentage: 0.85 } },
+        scales: { x: xAxis, y: yAxis },
     },
     line: {
-        datasets: { line: { tension: 0.35, pointRadius: 3, pointHoverRadius: 5, borderWidth: 2 } },
-        scales: {
-            x: { grid: { display: false } },
-            y: { border: { display: false }, ticks: { callback: (v) => `Rp${compact.format(v)}` } },
-        },
-    },
-    doughnut: {
-        cutout: '68%',
-        plugins: { legend: { display: false } },
-        datasets: { doughnut: { borderWidth: 2, borderColor: '#ffffff', hoverOffset: 6 } },
+        // Monotone curves never swing past the real values the way a free spline does.
+        datasets: { line: { cubicInterpolationMode: 'monotone', pointRadius: 4, pointHoverRadius: 6, borderWidth: 2 } },
+        scales: { x: xAxis, y: yAxis },
     },
 };
 
@@ -56,6 +49,11 @@ export function renderCharts(root = document) {
     root.querySelectorAll('canvas[data-chart]').forEach((canvas) => {
         const config = JSON.parse(canvas.dataset.chart);
         const preset = presets[config.type] ?? {};
+        // A chart may tweak one axis; keep the rest of the shared axis setup.
+        const scales = { ...preset.scales };
+        for (const [axis, options] of Object.entries(config.options?.scales ?? {})) {
+            scales[axis] = { ...scales[axis], ...options, ticks: { ...scales[axis]?.ticks, ...options.ticks } };
+        }
 
         new Chart(canvas, {
             type: config.type,
@@ -63,9 +61,10 @@ export function renderCharts(root = document) {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                interaction: { mode: config.type === 'doughnut' ? 'nearest' : 'index', intersect: false },
+                interaction: { mode: 'index', intersect: false },
                 ...preset,
                 ...config.options,
+                scales,
                 plugins: {
                     legend: { position: 'bottom', align: 'start' },
                     ...preset.plugins,

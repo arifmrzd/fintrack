@@ -1,8 +1,10 @@
 <x-guest-layout title="Log in">
     <h1 class="text-2xl font-bold tracking-tight">Log in</h1>
-    <p class="mt-1 text-sm text-ink-muted">
-        New to FinTrack? <a href="{{ route('register') }}" class="link">Create an account</a>
-    </p>
+    @if (config('fintrack.registration'))
+        <p class="mt-1 text-sm text-ink-muted">
+            New to FinTrack? <a href="{{ route('register') }}" class="link">Create an account</a>
+        </p>
+    @endif
 
     <x-auth-session-status class="mt-6" :status="session('status')" />
 

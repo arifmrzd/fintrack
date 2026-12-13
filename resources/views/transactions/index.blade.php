@@ -1,7 +1,11 @@
 <x-app-layout title="Transactions">
-    @php $filtered = collect($filters)->filter(fn ($v) => filled($v))->isNotEmpty(); @endphp
+    @php
+        $filtered = collect($filters)->filter(fn ($v) => filled($v))->isNotEmpty();
+        $extraFilters = collect($filters)->except('search')->filter(fn ($v) => filled($v))->count();
+    @endphp
 
-    <form method="GET" action="{{ route('transactions.index') }}" class="card p-4 sm:p-5" role="search" aria-label="Filter transactions">
+    <form method="GET" action="{{ route('transactions.index') }}" class="card p-4 sm:p-5" role="search" aria-label="Filter transactions"
+          x-data="{ more: @js($extraFilters > 0) }">
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
             <div class="sm:col-span-2 lg:col-span-4 xl:col-span-1">
                 <label for="search" class="mb-1 block text-xs font-medium text-ink-muted">Search</label>
@@ -9,8 +13,13 @@
                     <x-lucide-search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
                     <input id="search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" class="input pl-9" placeholder="Search description or category">
                 </div>
+                <button type="button" class="link mt-2 inline-flex items-center gap-1 py-1 text-sm md:hidden" x-on:click="more = ! more" :aria-expanded="more" aria-controls="more-filters">
+                    <x-lucide-sliders-horizontal class="h-4 w-4" />
+                    <span x-text="more ? 'Fewer filters' : 'More filters'">More filters</span>
+                    @if ($extraFilters > 0) <span class="rounded-full bg-brand-50 px-1.5 text-xs">{{ $extraFilters }}</span> @endif
+                </button>
             </div>
-            <div>
+            <div :class="more || 'max-md:hidden'" id="more-filters">
                 <label for="type" class="mb-1 block text-xs font-medium text-ink-muted">Type</label>
                 <x-select id="type" name="type">
                     <option value="">All types</option>
@@ -18,7 +27,7 @@
                     <option value="expense" @selected(($filters['type'] ?? '') === 'expense')>Expense</option>
                 </x-select>
             </div>
-            <div>
+            <div :class="more || 'max-md:hidden'">
                 <label for="category_id" class="mb-1 block text-xs font-medium text-ink-muted">Category</label>
                 <x-select id="category_id" name="category_id">
                     <option value="">All categories</option>
@@ -31,11 +40,11 @@
                     @endforeach
                 </x-select>
             </div>
-            <div>
+            <div :class="more || 'max-md:hidden'">
                 <label for="date_from" class="mb-1 block text-xs font-medium text-ink-muted">From date</label>
                 <x-date-input name="date_from" :value="$filters['date_from'] ?? ''" />
             </div>
-            <div>
+            <div :class="more || 'max-md:hidden'">
                 <label for="date_to" class="mb-1 block text-xs font-medium text-ink-muted">To date</label>
                 <x-date-input name="date_to" :value="$filters['date_to'] ?? ''" />
             </div>
@@ -102,7 +111,12 @@
                                         {{ $transaction->category->name }}
                                     </span>
                                 </td>
-                                <td class="max-w-xs truncate px-5 py-3 text-ink-muted">{{ $transaction->description ?: '—' }}</td>
+                                <td class="max-w-xs truncate px-5 py-3 text-ink-muted">
+                                    @if ($transaction->recurring_transaction_id)
+                                        <x-lucide-repeat class="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-label="Recurring" />
+                                    @endif
+                                    {{ $transaction->description ?: '—' }}
+                                </td>
                                 <td class="hidden whitespace-nowrap px-5 py-3 text-ink-muted xl:table-cell">{{ $transaction->payment_method->label() }}</td>
                                 <td class="px-5 py-3 text-right font-semibold"><x-money :amount="$transaction->amount" :type="$transaction->type" /></td>
                                 <td class="whitespace-nowrap px-5 py-3 text-right">
@@ -128,7 +142,10 @@
                             <x-category-icon :icon="$transaction->category->icon" :color="$transaction->category->color" />
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate text-sm font-medium">{{ $transaction->description ?: $transaction->category->name }}</span>
-                                <span class="num block text-xs text-ink-muted">{{ $transaction->category->name }} · {{ format_date($transaction->transaction_date) }}</span>
+                                <span class="num block text-xs text-ink-muted">
+                                    {{ $transaction->category->name }} · {{ format_date($transaction->transaction_date) }}
+                                    @if ($transaction->recurring_transaction_id) · Recurring @endif
+                                </span>
                             </span>
                             <x-money :amount="$transaction->amount" :type="$transaction->type" class="text-sm font-semibold" />
                         </a>

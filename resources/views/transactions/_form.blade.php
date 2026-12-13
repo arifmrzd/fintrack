@@ -34,11 +34,11 @@
 
     <div>
         <x-input-label for="amount" value="Amount" />
-        <x-money-input name="amount" :value="old('amount', $transaction->amount)" required />
+        <x-money-input name="amount" size="lg" :value="old('amount', $transaction->amount)" required />
         <x-input-error :messages="$errors->get('amount')" class="mt-2" />
     </div>
 
-    <div class="grid gap-5 sm:grid-cols-2">
+    <div @class(['grid gap-5', 'sm:grid-cols-2' => $withDate ?? true])>
         <div>
             <x-input-label for="category_id" value="Category" />
             <x-select id="category_id" name="category_id" x-model="categoryId" required>
@@ -53,11 +53,13 @@
             </p>
         </div>
 
-        <div>
-            <x-input-label for="transaction_date" value="Date" />
-            <x-date-input name="transaction_date" :value="old('transaction_date', $transaction->transaction_date?->format('Y-m-d'))" required />
-            <x-input-error :messages="$errors->get('transaction_date')" class="mt-2" />
-        </div>
+        @if ($withDate ?? true)
+            <div>
+                <x-input-label for="transaction_date" value="Date" />
+                <x-date-input name="transaction_date" :value="old('transaction_date', $transaction->transaction_date?->format('Y-m-d'))" required />
+                <x-input-error :messages="$errors->get('transaction_date')" class="mt-2" />
+            </div>
+        @endif
     </div>
 
     <div>
@@ -73,7 +75,7 @@
     <div>
         <x-input-label for="description" value="Description (optional)" />
         <x-text-input id="description" type="text" name="description" maxlength="255"
-            :value="old('description', $transaction->description)" placeholder="e.g. Lunch at the office canteen" />
+            :value="old('description', $transaction->description)" :placeholder="$descriptionHint ?? 'e.g. Lunch at the office canteen'" />
         <x-input-error :messages="$errors->get('description')" class="mt-2" />
     </div>
 </div>

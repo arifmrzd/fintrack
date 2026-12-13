@@ -14,15 +14,8 @@
                 'datasets' => [
                     ['label' => 'Income', 'data' => $monthly->pluck('income'), 'backgroundColor' => '#059669'],
                     ['label' => 'Expenses', 'data' => $monthly->pluck('expense'), 'backgroundColor' => '#E05A5A'],
-                    ['type' => 'line', 'label' => 'Net cash flow', 'data' => $monthly->pluck('net'), 'borderColor' => '#0E4A3A', 'backgroundColor' => '#0E4A3A', 'tension' => 0.35, 'pointRadius' => 3],
+                    ['type' => 'line', 'label' => 'Net cash flow', 'data' => $monthly->pluck('net'), 'borderColor' => '#0E4A3A', 'backgroundColor' => '#0E4A3A', 'cubicInterpolationMode' => 'monotone', 'pointRadius' => 4],
                 ],
-            ],
-        ];
-        $distributionChart = [
-            'type' => 'doughnut',
-            'data' => [
-                'labels' => $distribution->pluck('name'),
-                'datasets' => [['data' => $distribution->pluck('total'), 'backgroundColor' => $distribution->pluck('color')]],
             ],
         ];
         $trendChart = [
@@ -37,7 +30,7 @@
             'data' => [
                 'labels' => $monthly->pluck('label'),
                 'datasets' => [
-                    ['label' => 'Expenses', 'data' => $monthly->pluck('expense'), 'backgroundColor' => $monthly->map(fn ($m) => $m['key'] === $current['key'] ? '#C93C3C' : '#F0A3A3')],
+                    ['label' => 'Expenses', 'data' => $monthly->pluck('expense'), 'backgroundColor' => $monthly->map(fn ($m) => $m['key'] === $current['key'] ? '#E05A5A' : '#C3CBC6')],
                     ['type' => 'line', 'label' => 'Monthly average', 'data' => array_fill(0, $monthly->count(), $averageExpense), 'borderColor' => '#5B6B63', 'borderDash' => [6, 4], 'borderWidth' => 1.5, 'pointRadius' => 0],
                 ],
             ],
@@ -45,7 +38,7 @@
         $forecastChart = [
             'type' => 'bar',
             'data' => [
-                'labels' => $forecast['history']->pluck('label')->push($forecast['target_month']->format('M Y').' (est.)'),
+                'labels' => $forecast['history']->map(fn ($m) => $m['month']->format('M'))->push($forecast['target_month']->format('M').' (est.)'),
                 'datasets' => [[
                     'label' => 'Expenses',
                     'data' => $forecast['history']->pluck('expense')->push($forecast['amount']),
@@ -55,7 +48,8 @@
                     'borderDash' => [4, 4],
                 ]],
             ],
-            'options' => ['plugins' => ['legend' => ['display' => false]]],
+            // Only four bars: keep every label, the estimate's above all.
+            'options' => ['plugins' => ['legend' => ['display' => false]], 'scales' => ['x' => ['grid' => ['display' => false], 'ticks' => ['autoSkip' => false, 'maxRotation' => 0]]]],
         ];
         $tones = [
             'positive' => 'bg-income-soft text-income',
@@ -87,7 +81,7 @@
         <h2 id="monthly-heading" class="text-lg font-bold tracking-tight">{{ $monthName }} at a glance</h2>
         <p class="mt-0.5 text-sm text-ink-muted">Compared with {{ $prevName }}. Savings rate = net cash flow ÷ income.</p>
 
-        <dl class="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <dl class="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-4">
             @foreach ([
                 ['Income', $current['income'], $previous['income'], 'up-good', rupiah($current['income'])],
                 ['Expenses', $current['expense'], $previous['expense'], 'up-bad', rupiah($current['expense'])],
@@ -101,7 +95,7 @@
                 @endphp
                 <div class="card p-5">
                     <dt class="text-sm text-ink-muted">{{ $label }}</dt>
-                    <dd class="num mt-2 text-xl font-bold sm:text-2xl">{{ $display }}</dd>
+                    <dd class="mt-2 text-xl font-bold sm:text-2xl">{{ $display }}</dd>
                     <dd class="mt-1 text-xs">
                         @if ($delta === null)
                             <span class="text-ink-muted">No comparison for {{ $prevName }}</span>
@@ -186,7 +180,7 @@
             </div>
             <div class="card p-5">
                 <dt class="text-sm text-ink-muted">Average per month</dt>
-                <dd class="num mt-2 text-xl font-bold">{{ rupiah($averageExpense) }}</dd>
+                <dd class="mt-2 text-xl font-bold">{{ rupiah(round($averageExpense)) }}</dd>
                 <dd class="mt-1 text-xs text-ink-muted">Over {{ $months }} calendar months, empty months included</dd>
             </div>
             <div class="card col-span-2 p-5 lg:col-span-1">
@@ -205,20 +199,8 @@
 
         @if ($distribution->isNotEmpty())
             <div class="mt-6 grid gap-6 xl:grid-cols-2">
-                <x-card title="Distribution by category">
-                    <div class="grid items-center gap-6 sm:grid-cols-[11rem_minmax(0,1fr)]">
-                        <x-chart :config="$distributionChart" label="Doughnut chart of expenses by category" class="mx-auto h-44 w-44" />
-                        <ol class="space-y-2.5 text-sm" aria-label="Top spending categories">
-                            @foreach ($distribution->take(6) as $item)
-                                <li class="flex items-center gap-2.5">
-                                    <span class="h-2.5 w-2.5 shrink-0 rounded-sm" style="background-color: {{ $item->color }}" aria-hidden="true"></span>
-                                    <span class="min-w-0 flex-1 truncate">{{ $item->name }}</span>
-                                    <span class="num text-ink-muted">{{ percent($item->share) }}</span>
-                                    <span class="num shrink-0 text-right font-medium">{{ rupiah($item->total) }}</span>
-                                </li>
-                            @endforeach
-                        </ol>
-                    </div>
+                <x-card title="Distribution by category" subtitle="Share of all expenses in these months">
+                    <x-category-breakdown :items="$distribution" aria-label="Spending by category" />
                 </x-card>
 
                 <x-card title="Monthly expense comparison" subtitle="{{ $current['label'] }} highlighted, dashed line is the average">
@@ -241,7 +223,7 @@
             @if ($forecast['available'])
                 <div>
                     <p class="text-sm font-medium text-ink-muted">Estimated Spending, {{ $forecast['target_month']->format('F Y') }}</p>
-                    <p class="num mt-2 whitespace-nowrap text-3xl font-bold tracking-tight">≈ {{ rupiah($forecast['amount']) }}</p>
+                    <p class="mt-2 whitespace-nowrap text-3xl font-bold tracking-tight">≈ {{ rupiah(round($forecast['amount'])) }}</p>
 
                     @php [$x1, $x2, $x3] = $forecast['history']->all(); @endphp
                     <div class="mt-5 rounded-xl bg-canvas p-4 text-sm">

@@ -9,16 +9,22 @@ A personal finance tracker for people who keep their money in rupiah. Record inc
 - **Accounts.** Register, log in, log out, reset password, edit profile (Laravel Breeze). Every new account gets the default categories.
 - **Dashboard.** Total balance (spendable money, with savings shown apart), income and expenses for the period, total savings, cash flow and savings rate, income vs expenses chart, expense distribution, recent transactions, budget overview and savings progress. Period filter: this month, last month, last 3 months, this year or a custom range.
 - **Transactions.** Create, edit and delete income and expenses (deletes are soft). Search by description or category, filter by type, category and date range, 15 per page, and export the filtered list to CSV.
+- **Recurring transactions.** Salary, rent, bills and subscriptions repeat weekly, monthly or yearly, with an optional end date. Each occurrence is recorded on its due date the next time you open the app (no cron job needed), can be paused and resumed, and is never recorded twice.
+- **Starting balance.** Enter the money you already have once in Profile; it is part of Total balance but never counted as income.
 - **Categories.** Your own income and expense categories with an icon and a color. Defaults: Salary, Allowance, Freelance, Business, Investment, Others (income) and Food, Transportation, Education, Shopping, Entertainment, Bills, Healthcare, Others (expense). An income category can't be used for an expense and the other way round. A category that is in use can only be deleted after its transactions are moved to another category of the same type.
-- **Budgets.** A monthly limit per expense category. Used, remaining and percentage come from the transactions in that category and month. Status: **Safe** below 70%, **Warning** from 70% to under 100%, **Exceeded** at 100% or more.
+- **Budgets.** A monthly limit per expense category. Used, remaining and percentage come from the transactions in that category and month. Status: **Safe** below 70%, **Warning** from 70% to under 100%, **Exceeded** at 100% or more. Last month's budgets can be copied into a new month with one click.
 - **Savings goals.** Name, target, optional target date and description. Deposit and withdraw money, see progress, remaining amount and history. A goal is completed when the saved amount reaches the target.
 - **Analytics.** Monthly income, expenses, net cash flow and savings rate with month-over-month change, expense distribution, top categories, average monthly spending, category trends, a month-by-month table, plain-language insights and a spending forecast.
+- **Install on a phone.** Add FinTrack to the home screen from Chrome or Safari; it opens like an app, with an *Add transaction* shortcut.
+- **Personal server ready.** Sign-up can be switched off with one setting, and every page sends security headers.
 
 | Transactions | Budgets |
 | --- | --- |
 | ![Transactions](docs/screenshots/transactions.jpg) | ![Budgets](docs/screenshots/budgets.jpg) |
 | **Analytics** | **Savings goals** |
 | ![Analytics](docs/screenshots/analytics.jpg) | ![Savings goals](docs/screenshots/savings-goals.jpg) |
+| **Recurring** | **Sign in** |
+| ![Recurring](docs/screenshots/recurring.jpg) | ![Sign in](docs/screenshots/login.jpg) |
 
 <img src="docs/screenshots/dashboard-mobile.jpg" alt="Dashboard on a phone" width="260">
 
@@ -28,7 +34,7 @@ A personal finance tracker for people who keep their money in rupiah. Record inc
 | --- | --- |
 | Net cash flow | Income − Expenses |
 | Savings rate | Net cash flow ÷ Income × 100. Shown as **N/A** when there is no income. |
-| Total balance | All income − all expenses − money currently held in savings goals |
+| Total balance | Starting balance + all income − all expenses − money currently held in savings goals |
 | Budget used | Sum of expenses in the budget's category during the budget's month |
 | Forecast | Weighted moving average of the last three **complete** calendar months: (1×X1 + 2×X2 + 3×X3) ÷ 6, where X3 is the most recent month. Months with no expenses count as 0. Needs records going back at least three months, otherwise the page says there is not enough history. |
 
@@ -50,9 +56,10 @@ A personal finance tracker for people who keep their money in rupiah. Record inc
 
 | Table | Purpose | Notes |
 | --- | --- | --- |
-| `users` | Accounts | Passwords hashed with bcrypt |
+| `users` | Accounts | Passwords hashed with bcrypt; `opening_balance` DECIMAL(15,2) is the starting balance |
 | `categories` | Income and expense categories | `user_id`, `name`, `type` (income/expense), `icon`, `color`. Unique per user, type and name. |
-| `transactions` | Income and expenses | `user_id`, `category_id`, `type`, `amount` DECIMAL(15,2), `transaction_date` DATE, `description`, `payment_method`, timestamps, soft deletes. Indexed on `(user_id, transaction_date)` and `(user_id, type, transaction_date)`. A category with transactions can't be deleted (`restrictOnDelete`). |
+| `transactions` | Income and expenses | `user_id`, `category_id`, `type`, `amount` DECIMAL(15,2), `transaction_date` DATE, `description`, `payment_method`, timestamps, soft deletes. Indexed on `(user_id, transaction_date)` and `(user_id, type, transaction_date)`. A category with transactions can't be deleted (`restrictOnDelete`). `recurring_transaction_id` links an entry to the rule that created it; unique with `transaction_date`, so a rule never records the same date twice. |
+| `recurring_transactions` | Repeating income and expenses | `user_id`, `category_id`, `type`, `amount`, `description`, `payment_method`, `frequency` (weekly/monthly/yearly), `start_date` (sets the day it repeats on), `next_date`, `end_date`, `active` (false = paused) |
 | `budgets` | Monthly limit per expense category | `user_id`, `category_id`, `period` (first day of the month), `amount`. Unique on `(user_id, category_id, period)`. |
 | `savings_goals` | Goals | `user_id`, `name`, `target_amount`, `target_date`, `description`, `current_amount`, `status` (active/completed) |
 | `savings_goal_transactions` | Deposits and withdrawals | `savings_goal_id`, `type` (deposit/withdrawal), `amount`, `transaction_date`, `note` |
@@ -63,13 +70,14 @@ Foreign keys cascade, so deleting an account removes all of its data (goal entri
 
 ```
 app/
-  Enums/             TransactionType, PaymentMethod, BudgetStatus, SavingsGoalStatus, SavingsEntryType
-  Models/            User, Category, Transaction, Budget, SavingsGoal, SavingsGoalTransaction
+  Enums/             TransactionType, PaymentMethod, BudgetStatus, SavingsGoalStatus, SavingsEntryType, Frequency
+  Models/            User, Category, Transaction, RecurringTransaction, Budget, SavingsGoal, SavingsGoalTransaction
   Casts/DateOnly     Stores dates as Y-m-d on every database driver
   Http/Controllers/  Thin controllers: validate, call a service, return a view
   Http/Requests/     Validation and ownership checks for every form
+  Http/Middleware/   SecurityHeaders, ApplyRecurringTransactions (records due recurring entries on first visit each day)
   Policies/          OwnerPolicy: a record belongs to the logged-in user or the request gets 403
-  Services/          FinanceService, BudgetService, SavingsService, CategoryService, ForecastService, InsightService
+  Services/          FinanceService, BudgetService, SavingsService, CategoryService, RecurringService, ForecastService, InsightService
   helpers.php        rupiah(), percent(), format_date()
 resources/views/     Blade pages and components (cards, charts, money input, dialogs)
 resources/js/        Alpine money input and Chart.js setup
@@ -86,6 +94,8 @@ tests/               Feature and unit tests
 - Sessions are stored in the database and encrypted. Set `SESSION_SECURE_COOKIE=true` when the site runs on HTTPS.
 - Moving money in and out of goals runs in a database transaction with row locks, so two requests at once can't overdraw the balance or the goal.
 - CSV export neutralises cells that start with `=`, `+`, `-` or `@` so a spreadsheet won't run them as formulas.
+- Every response sends `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` and a Content-Security-Policy that blocks framing, `<base>` hijacking, plugins and forms posting elsewhere (HSTS too over HTTPS). With an `https://` `APP_URL`, all generated links use HTTPS.
+- `FINTRACK_REGISTRATION=false` closes sign-up on a personal server.
 
 ## Installation
 
@@ -120,6 +130,7 @@ The settings that matter:
 | `DB_USERNAME`, `DB_PASSWORD` | `root`, empty | Database login. Never commit your real password; `.env` is git-ignored. |
 | `SESSION_ENCRYPT` | `true` | Encrypt session data |
 | `SESSION_SECURE_COOKIE` | `false` | Set to `true` in production (HTTPS only) |
+| `FINTRACK_REGISTRATION` | `true` | `false` hides sign-up; set it once your own account exists on a personal server |
 
 ### 3. Create the database
 
@@ -178,7 +189,7 @@ DB_CONNECTION=mysql DB_DATABASE=fintrack_test php artisan test
 $env:DB_CONNECTION="mysql"; $env:DB_DATABASE="fintrack_test"; php artisan test
 ```
 
-The PHP suite (90 tests) covers registration and login, account deletion, transaction CRUD and validation, data isolation between users, category ownership and safe deletion, budget calculations and status thresholds, savings deposits, withdrawals and the no-double-counting rule, monthly summaries, savings rate with zero income, the forecast formula and its history requirement, insights, every page rendering with and without data, and the rupiah/percent/date formatters.
+The PHP suite (114 tests) covers registration and login, the sign-up switch, starting balance, account deletion, transaction CRUD and validation, data isolation between users, category ownership and safe deletion, budget calculations, status thresholds and copying, savings deposits, withdrawals and the no-double-counting rule, monthly summaries, savings rate with zero income, the forecast formula and its history requirement, recurring schedules (month-end clamping, catch-up, pause/resume, end dates, no duplicates, edits), security headers, error pages, the app manifest, insights, every page rendering with and without data, and the rupiah/percent/date formatters.
 
 The date field parser has its own small test, run with Node's built-in test runner (no extra packages):
 
@@ -188,27 +199,24 @@ npm test
 
 ## Deployment
 
-1. Server: PHP 8.3+ with the extensions above, MySQL 8 or MariaDB, a web server whose document root is `public/`, and HTTPS.
-2. Set production values in `.env` on the server (never in the repository):
-   ```
-   APP_ENV=production
-   APP_DEBUG=false
-   APP_URL=https://your-domain
-   SESSION_SECURE_COOKIE=true
-   DB_PASSWORD=<a strong password for a dedicated database user>
-   ```
-3. Build and deploy:
+Step-by-step guides for shared hosting, a VPS, or your own PC with Tailscale, plus backups and updates, are in **[docs/hosting.md](docs/hosting.md)** (in Indonesian). In short:
+
+1. Server: PHP 8.3+ with the extensions above, MySQL 8 or MariaDB, a web server whose document root is `public/`, and HTTPS. No cron job or queue worker is needed.
+2. Production `.env` on the server only: `APP_ENV=production`, `APP_DEBUG=false`, an `https://` `APP_URL`, `SESSION_SECURE_COOKIE=true`, a dedicated database user, and `FINTRACK_REGISTRATION=false` after your account exists.
+3. First deploy:
    ```bash
    composer install --no-dev --optimize-autoloader
-   npm ci && npm run build
-   php artisan key:generate          # first deploy only
+   npm ci && npm run build            # or upload public/build from your computer
+   php artisan key:generate
    php artisan migrate --force
-   php artisan config:cache
-   php artisan route:cache
-   php artisan view:cache
+   php artisan optimize               # caches config, routes, views and icons
    ```
-4. Make `storage/` and `bootstrap/cache/` writable by the web server user.
-5. Do not run the demo seeder in production.
+4. Later updates: `bash scripts/deploy.sh`.
+5. Never run the demo seeder in production.
+
+The feature plan and the checklist for a public release are in [docs/roadmap.md](docs/roadmap.md).
+
+The latest UI/UX and accessibility review, with what was changed, is in [docs/design-review.md](docs/design-review.md).
 
 ## Known limits
 

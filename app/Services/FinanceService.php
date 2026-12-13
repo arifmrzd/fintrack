@@ -49,14 +49,14 @@ class FinanceService
         return $income > 0 ? round($net / $income * 100, 1) : null;
     }
 
-    /** Spendable money: all income minus all expenses minus money parked in savings goals. */
+    /** Spendable money: starting balance plus all income, minus all expenses and money parked in savings goals. */
     public function balanceAsOf(User $user, ?CarbonInterface $date = null): float
     {
         $cash = (float) $user->transactions()
             ->when($date, fn ($q) => $q->where('transaction_date', '<=', $date->toDateString()))
             ->sum(DB::raw("CASE WHEN type = 'income' THEN amount ELSE -amount END"));
 
-        return round($cash - $this->savingsAsOf($user, $date), 2);
+        return round((float) $user->opening_balance + $cash - $this->savingsAsOf($user, $date), 2);
     }
 
     public function savingsAsOf(User $user, ?CarbonInterface $date = null): float

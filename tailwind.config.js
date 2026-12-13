@@ -18,10 +18,10 @@ export default {
             colors: {
                 canvas: '#F3F5F2',
                 line: '#E3E8E4',
-                ink: { DEFAULT: '#14231C', muted: '#5B6B63' },
+                ink: { DEFAULT: '#14231C', muted: '#5B6B63', faint: '#687770' },
                 brand: { 50: '#EEF6F2', 100: '#D5EBE1', DEFAULT: '#0E4A3A', 700: '#0A3A2D', 900: '#062219' },
                 income: { DEFAULT: '#047857', soft: '#E7F6EF', chart: '#059669' },
-                expense: { DEFAULT: '#C93C3C', soft: '#FCEEEE', chart: '#E05A5A' },
+                expense: { DEFAULT: '#B93434', soft: '#FCEEEE', chart: '#E05A5A' },
                 warn: { DEFAULT: '#B45309', soft: '#FDF3E1', chart: '#D97706' },
             },
             boxShadow: {

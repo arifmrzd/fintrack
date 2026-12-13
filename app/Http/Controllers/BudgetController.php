@@ -22,7 +22,21 @@ class BudgetController extends Controller
             'month' => $month,
             'usages' => $usages,
             'summary' => $budgets->summary($usages),
+            'copyable' => $budgets->copyable($request->user(), $month)->count(),
         ]);
+    }
+
+    public function copy(Request $request, BudgetService $budgets): RedirectResponse
+    {
+        $request->validate(['month' => ['required', 'date_format:Y-m']]);
+        $month = self::month($request->input('month'));
+
+        $count = $budgets->copyFromPreviousMonth($request->user(), $month);
+        $from = $month->copy()->subMonth()->format('F Y');
+
+        return redirect()->route('budgets.index', ['month' => $month->format('Y-m')])->with('success', $count > 0
+            ? sprintf('Copied %d %s from %s.', $count, str('budget')->plural($count), $from)
+            : "Nothing to copy: every budget from {$from} is already set.");
     }
 
     public function create(Request $request): View

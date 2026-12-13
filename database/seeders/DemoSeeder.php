@@ -118,5 +118,25 @@ class DemoSeeder extends Seeder
         $savings->withdraw($emergency, 400_000, $today->copy()->subMonths(2)->day(15)->toDateString(), 'Motorbike repair');
         $savings->deposit($concert, 1_500_000, $today->copy()->subMonths(4)->day(10)->toDateString());
         $savings->deposit($concert, 1_000_000, $today->copy()->subMonths(3)->day(10)->toDateString());
+
+        // Recurring rules start next month, so they don't duplicate the history above.
+        $next = $today->copy()->startOfMonth()->addMonth();
+        foreach ([
+            ['income', 'Salary', 8_500_000, 1, 'Monthly salary', 'bank_transfer'],
+            ['expense', 'Bills', 350_000, 5, 'Home internet', 'bank_transfer'],
+            ['expense', 'Entertainment', 54_990, 12, 'Music streaming', 'e_wallet'],
+        ] as [$type, $category, $amount, $day, $description, $method]) {
+            $rule = $user->recurringTransactions()->make([
+                'category_id' => $cat($type, $category)->id,
+                'type' => $type,
+                'amount' => $amount,
+                'description' => $description,
+                'payment_method' => $method,
+                'frequency' => 'monthly',
+                'start_date' => $next->copy()->day($day)->toDateString(),
+            ]);
+            $rule->next_date = $rule->start_date;
+            $rule->save();
+        }
     }
 }

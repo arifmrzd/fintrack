@@ -27,11 +27,13 @@
                     <h1 class="truncate text-lg font-bold tracking-tight sm:text-xl">{{ $title }}</h1>
 
                     <div class="ml-auto flex items-center gap-2">
-                        <a href="{{ route('transactions.create') }}" class="btn-primary px-3 sm:px-4">
-                            <x-lucide-plus class="h-4 w-4" />
-                            <span class="hidden sm:inline">Add transaction</span>
-                            <span class="sr-only sm:hidden">Add transaction</span>
-                        </a>
+                        @unless (request()->routeIs('transactions.create', 'transactions.edit'))
+                            <a href="{{ route('transactions.create') }}" class="btn-primary px-3 sm:px-4">
+                                <x-lucide-plus class="h-4 w-4" />
+                                <span class="hidden sm:inline">Add transaction</span>
+                                <span class="sr-only sm:hidden">Add transaction</span>
+                            </a>
+                        @endunless
 
                         <x-dropdown align="right" width="w-56">
                             <x-slot name="trigger">

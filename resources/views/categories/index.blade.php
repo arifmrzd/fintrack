@@ -31,8 +31,14 @@
                                 <a href="{{ route('categories.edit', $category) }}" class="btn-ghost" aria-label="Edit {{ $category->name }}">
                                     <x-lucide-pencil class="h-4 w-4" />
                                 </a>
+                                @php
+                                    $usedBy = implode(' and ', array_filter([
+                                        $category->transactions_count ? trans_choice('{1} 1 transaction|[2,*] :count transactions', $category->transactions_count) : null,
+                                        $category->recurring_transactions_count ? trans_choice('{1} 1 recurring transaction|[2,*] :count recurring transactions', $category->recurring_transactions_count) : null,
+                                    ]));
+                                @endphp
                                 <button type="button" class="btn-ghost hover:text-expense" aria-label="Delete {{ $category->name }}"
-                                    x-on:click="deleting = @js(['id' => $category->id, 'name' => $category->name, 'type' => $type, 'used' => $category->transactions_count, 'action' => route('categories.destroy', $category)])">
+                                    x-on:click="deleting = @js(['id' => $category->id, 'name' => $category->name, 'type' => $type, 'used' => $category->transactions_count + $category->recurring_transactions_count, 'usedBy' => $usedBy, 'action' => route('categories.destroy', $category)])">
                                     <x-lucide-trash-2 class="h-4 w-4" />
                                 </button>
                             </li>
@@ -45,7 +51,7 @@
         {{-- Delete dialog: categories in use must hand their transactions to another category first. --}}
         <div x-show="deleting" x-cloak class="fixed inset-0 z-[70] grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="delete-category-title" x-on:keydown.escape.window="deleting = null">
             <div class="absolute inset-0 bg-ink/40" x-on:click="deleting = null"></div>
-            <form method="POST" :action="deleting?.action" class="card relative w-full max-w-md p-6">
+            <form method="POST" :action="deleting?.action" class="card relative w-full max-w-md p-6" x-trap.noscroll.inert="deleting">
                 @csrf
                 @method('DELETE')
                 <h2 id="delete-category-title" class="text-base font-semibold">Delete “<span x-text="deleting?.name"></span>”?</h2>
@@ -53,7 +59,7 @@
                 <template x-if="deleting?.used > 0">
                     <div class="mt-3 space-y-3">
                         <p class="text-sm text-ink-muted">
-                            <span x-text="deleting.used === 1 ? '1 transaction uses' : deleting.used + ' transactions use'"></span> this category. Move them to another category so your history stays complete. Budgets for this category will be removed.
+                            Used by <span x-text="deleting.usedBy"></span>. Move them to another category so your history stays complete. Budgets for this category will be removed.
                         </p>
                         <div>
                             <label for="replacement_id" class="label">Move transactions to</label>

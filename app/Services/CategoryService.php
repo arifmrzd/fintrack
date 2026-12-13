@@ -25,7 +25,7 @@ class CategoryService
             ['Education', 'graduation-cap', '#4f46e5'],
             ['Shopping', 'shopping-bag', '#db2777'],
             ['Entertainment', 'clapperboard', '#7c3aed'],
-            ['Bills', 'receipt', '#ca8a04'],
+            ['Bills', 'receipt', '#a16207'],
             ['Healthcare', 'heart-pulse', '#e11d48'],
             ['Others', 'circle-ellipsis', '#475569'],
         ],
@@ -47,14 +47,15 @@ class CategoryService
     public function delete(Category $category, ?Category $replacement = null): void
     {
         DB::transaction(function () use ($category, $replacement) {
-            if ($category->transactions()->withTrashed()->exists()) {
+            if ($category->transactions()->withTrashed()->exists() || $category->recurringTransactions()->exists()) {
                 if (! $replacement) {
                     throw ValidationException::withMessages([
-                        'replacement_id' => 'This category is used by transactions. Choose a category to move them to.',
+                        'replacement_id' => 'This category is in use. Choose a category to move its transactions to.',
                     ]);
                 }
 
                 $category->transactions()->withTrashed()->update(['category_id' => $replacement->id]);
+                $category->recurringTransactions()->update(['category_id' => $replacement->id]);
             }
 
             $category->delete();

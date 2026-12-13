@@ -16,7 +16,7 @@ class CategoryController extends Controller
     public function index(Request $request): View
     {
         $categories = $request->user()->categories()
-            ->withCount(['transactions' => fn ($q) => $q->withTrashed()])
+            ->withCount(['transactions' => fn ($q) => $q->withTrashed(), 'recurringTransactions'])
             ->orderBy('name')
             ->get();
 
