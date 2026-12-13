@@ -15,7 +15,7 @@ A personal finance tracker for people who keep their money in rupiah. Record inc
 - **Budgets.** A monthly limit per expense category. Used, remaining and percentage come from the transactions in that category and month. Status: **Safe** below 70%, **Warning** from 70% to under 100%, **Exceeded** at 100% or more. Last month's budgets can be copied into a new month with one click.
 - **Savings goals.** Name, target, optional target date and description. Deposit and withdraw money, see progress, remaining amount and history. A goal is completed when the saved amount reaches the target.
 - **Analytics.** Monthly income, expenses, net cash flow and savings rate with month-over-month change, expense distribution, top categories, average monthly spending, category trends, a month-by-month table, plain-language insights and a spending forecast.
-- **Install on a phone.** Add FinTrack to the home screen from Chrome or Safari; it opens like an app, with an *Add transaction* shortcut.
+- **Install on a phone.** Add FinTrack to the home screen from Chrome or Safari, or build an Android APK with PWABuilder; it opens like an app, with an *Add transaction* shortcut and an offline page when there's no connection.
 - **Personal server ready.** Sign-up can be switched off with one setting, and every page sends security headers.
 
 | Transactions | Budgets |
@@ -199,7 +199,7 @@ npm test
 
 ## Deployment
 
-Step-by-step guides for shared hosting, a VPS, or your own PC with Tailscale, plus backups and updates, are in **[docs/hosting.md](docs/hosting.md)** (in Indonesian). In short:
+Step-by-step guides for shared hosting, a VPS, or your own PC with Tailscale, plus backups and updates, are in **[docs/hosting.md](docs/hosting.md)** (in Indonesian). To run it on your own Windows PC behind **Tailscale Funnel** and package it as an **Android APK**, follow **[docs/tailscale-funnel-apk.md](docs/tailscale-funnel-apk.md)**; `scripts/windows/` has the start and backup scripts it uses. In short:
 
 1. Server: PHP 8.3+ with the extensions above, MySQL 8 or MariaDB, a web server whose document root is `public/`, and HTTPS. No cron job or queue worker is needed.
 2. Production `.env` on the server only: `APP_ENV=production`, `APP_DEBUG=false`, an `https://` `APP_URL`, `SESSION_SECURE_COOKIE=true`, a dedicated database user, and `FINTRACK_REGISTRATION=false` after your account exists.

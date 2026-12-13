@@ -41,4 +41,13 @@ class HardeningTest extends TestCase
         $this->assertFileExists(public_path('icons/apple-touch-icon.png'));
         $this->get('/login')->assertSee('manifest.webmanifest', false);
     }
+
+    public function test_offline_page_is_ready_for_an_android_app(): void
+    {
+        $this->assertFileExists(public_path('offline.html'));
+        $worker = file_get_contents(public_path('sw.js'));
+        $this->assertStringContainsString('offline.html', $worker);
+        $this->assertStringNotContainsString('cache.put', $worker, 'Financial pages must never be cached.');
+        $this->get('/login')->assertSee("navigator.serviceWorker.register(", false)->assertSee('sw.js', false);
+    }
 }

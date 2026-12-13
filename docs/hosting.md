@@ -137,6 +137,8 @@ Lanjutkan dengan langkah A.8 dan A.9. Aktifkan juga firewall: `sudo ufw allow Op
 
 ## C. PC sendiri + Tailscale (gratis, paling privat)
 
+> Panduan lengkap untuk membuka FinTrack dari internet lewat **Tailscale Funnel** dan menjadikannya **APK Android** ada di [tailscale-funnel-apk.md](tailscale-funnel-apk.md).
+
 Cocok kalau hanya Anda yang memakai dan PC/laptop sering menyala. Data tidak pernah keluar ke internet publik.
 
 1. Jalankan FinTrack di PC seperti biasa (Laragon, atau MariaDB portable + `php artisan serve --host=0.0.0.0 --port=8000`).

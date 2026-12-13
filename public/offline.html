@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#0E4A3A">
+        <title>Offline · FinTrack</title>
+        <style>
+            body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #F3F5F2; color: #14231C;
+                   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+            main { max-width: 24rem; padding: 2rem 1.5rem; text-align: center; }
+            h1 { margin: 1rem 0 0; font-size: 1.5rem; }
+            p { margin: .75rem 0 0; color: #5B6B63; line-height: 1.6; }
+            button { margin-top: 1.75rem; padding: .7rem 1.25rem; border: 0; border-radius: .75rem; background: #0E4A3A;
+                     color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+            button:focus-visible { outline: 2px solid #0E4A3A; outline-offset: 3px; }
+        </style>
+    </head>
+    <body>
+        <main>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="48" height="48" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0E4A3A"/><path d="M10 24V8h12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 17.5l5-3 3 2 5-4" fill="none" stroke="#34D399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <h1>You're offline</h1>
+            <p>FinTrack needs a connection to show your latest numbers. Check your internet, then try again.</p>
+            <button type="button" onclick="location.reload()">Try again</button>
+        </main>
+    </body>
+</html>
